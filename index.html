@@ -1,0 +1,497 @@
+<html><head><base href="https://websim.ai/infinitworldbuilder3d/" /><title>Advanced Developer Console for Infinite World Builder 3D</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background-color: #282c34;
+    color: #ffffff;
+  }
+  h1, h2, h3 {
+    color: #61dafb;
+  }
+  #console, .log-section, .player-section {
+    background-color: #20232a;
+    border: 1px solid #444;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  }
+  #dataDisplay, .log-content, #playerDataDisplay {
+    white-space: pre-wrap;
+    font-family: 'Courier New', Courier, monospace;
+    background-color: #1e1e1e;
+    padding: 15px;
+    border: 1px solid #444;
+    border-radius: 6px;
+    max-height: 400px;
+    overflow-y: auto;
+    font-size: 14px;
+    color: #d4d4d4;
+  }
+  button {
+    background-color: #61dafb;
+    border: none;
+    color: #282c34;
+    padding: 10px 20px;
+    text-align: center;
+    text-decoration: none;
+    display: inline-block;
+    font-size: 16px;
+    margin: 4px 2px;
+    cursor: pointer;
+    border-radius: 5px;
+    transition: background-color 0.3s;
+  }
+  button:hover {
+    background-color: #4fa3cc;
+  }
+  input[type="text"], input[type="color"], input[type="number"], select {
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #444;
+    border-radius: 5px;
+    margin-right: 10px;
+    background-color: #1e1e1e;
+    color: #d4d4d4;
+  }
+  #pagination {
+    margin-top: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  #pagination button {
+    background-color: #4CAF50;
+  }
+  #pagination button:hover {
+    background-color: #45a049;
+  }
+  #filterContainer, #massChangeContainer, #playerMassChangeContainer {
+    margin-bottom: 15px;
+    padding: 10px;
+    background-color: #20232a;
+    border-radius: 5px;
+  }
+  .danger-button {
+    background-color: #e74c3c;
+    color: white;
+  }
+  .danger-button:hover {
+    background-color: #c0392b;
+  }
+  .tab {
+    overflow: hidden;
+    border: 1px solid #444;
+    background-color: #20232a;
+    border-radius: 5px 5px 0 0;
+  }
+  .tab button {
+    background-color: inherit;
+    float: left;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    padding: 14px 16px;
+    transition: 0.3s;
+    color: #d4d4d4;
+  }
+  .tab button:hover {
+    background-color: #3e4451;
+  }
+  .tab button.active {
+    background-color: #61dafb;
+    color: #282c34;
+  }
+  .tabcontent {
+    display: none;
+    padding: 6px 12px;
+    border: 1px solid #444;
+    border-top: none;
+    border-radius: 0 0 5px 5px;
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
+</head>
+<body>
+<h1>Advanced Developer Console for Infinite World Builder 3D</h1>
+
+<div class="tab">
+  <button class="tablinks" onclick="openTab(event, 'BlocksTab')" id="defaultOpen">Blocks</button>
+  <button class="tablinks" onclick="openTab(event, 'PlayersTab')">Players</button>
+  <button class="tablinks" onclick="openTab(event, 'LogsTab')">Logs</button>
+</div>
+
+<div id="BlocksTab" class="tabcontent">
+  <div id="console">
+    <h2>Block Data Viewer and Editor</h2>
+    <div>
+      <input type="text" id="roomInput" placeholder="Enter room name" value="Public World">
+      <button onclick="joinRoom()">Join Room</button>
+      <button onclick="saveData()">Save Data</button>
+      <button onclick="addNewBlock()">Add New Block</button>
+      <button class="danger-button" onclick="confirmDeleteAll()">Delete All Blocks</button>
+    </div>
+    <div id="filterContainer">
+      <h3>Filter Data</h3>
+      <select id="filterProperty">
+        <option value="x">X</option>
+        <option value="y">Y</option>
+        <option value="z">Z</option>
+        <option value="color">Color</option>
+      </select>
+      <input type="text" id="filterValue" placeholder="Filter value">
+      <button onclick="applyFilter()">Apply Filter</button>
+      <button onclick="clearFilter()">Clear Filter</button>
+    </div>
+    <div id="massChangeContainer">
+      <h3>Mass Change Colors</h3>
+      <input type="color" id="newColor" value="#4CAF50">
+      <button onclick="massChangeColors()">Change All Colors</button>
+    </div>
+    <div id="dataDisplay"></div>
+    <div id="pagination">
+      <button onclick="previousPage()">Previous</button>
+      <span id="pageInfo"></span>
+      <button onclick="nextPage()">Next</button>
+    </div>
+  </div>
+</div>
+
+<div id="PlayersTab" class="tabcontent">
+  <div class="player-section">
+    <h2>Player Data Viewer and Editor</h2>
+    <div id="playerMassChangeContainer">
+      <h3>Mass Change Player Properties</h3>
+      <select id="playerProperty">
+        <option value="x">X</option>
+        <option value="y">Y</option>
+        <option value="z">Z</option>
+        <option value="rotationY">Rotation Y</option>
+      </select>
+      <input type="number" id="newPlayerValue" placeholder="New value">
+      <button onclick="massChangePlayerProperty()">Change All Players</button>
+    </div>
+    <div id="playerDataDisplay"></div>
+  </div>
+</div>
+
+<div id="LogsTab" class="tabcontent">
+  <div class="log-section">
+    <h2>Player Logs</h2>
+    <div id="playerLogs" class="log-content"></div>
+  </div>
+
+  <div class="log-section">
+    <h2>Chat Logs</h2>
+    <div id="chatLogs" class="log-content"></div>
+  </div>
+</div>
+
+<script>
+const peers = [
+  'https://gun-manhattan.herokuapp.com/gun',
+  'https://gun-us.herokuapp.com/gun',
+  'https://gun-eu.herokuapp.com/gun'
+];
+const gun = Gun(peers);
+
+let currentData = [];
+let filteredData = [];
+let currentPage = 1;
+const itemsPerPage = 100;
+let roomName = '';
+let playerId = '';
+let playerData = {};
+
+function openTab(evt, tabName) {
+  var i, tabcontent, tablinks;
+  tabcontent = document.getElementsByClassName("tabcontent");
+  for (i = 0; i < tabcontent.length; i++) {
+    tabcontent[i].style.display = "none";
+  }
+  tablinks = document.getElementsByClassName("tablinks");
+  for (i = 0; i < tablinks.length; i++) {
+    tablinks[i].className = tablinks[i].className.replace(" active", "");
+  }
+  document.getElementById(tabName).style.display = "block";
+  evt.currentTarget.className += " active";
+}
+
+document.getElementById("defaultOpen").click();
+
+function joinRoom() {
+  roomName = document.getElementById('roomInput').value.trim();
+
+  if (roomName) {
+    playerId = Math.random().toString(36).substr(2, 9);
+    
+    gun.get(`${roomName}/blocks`).map().on(function(data, key) {
+      if (data) {
+        const { x, y, z, color } = data;
+        updateBlock(x, y, z, color);
+      } else {
+        removeBlock(key);
+      }
+    });
+
+    gun.get(`${roomName}/players`).map().on(function(data, key) {
+      if (data) {
+        updatePlayerLog(`Player ${key} joined/updated`);
+        playerData[key] = data;
+      } else {
+        updatePlayerLog(`Player ${key} left`);
+        delete playerData[key];
+      }
+      updatePlayerDataDisplay();
+    });
+
+    gun.get(`${roomName}/chat`).map().on(function(data) {
+      if (data) {
+        updateChatLog(data);
+      }
+    });
+
+    loadData();
+  }
+}
+
+function loadData() {
+  currentData = [];
+  filteredData = [];
+  gun.get(`${roomName}/blocks`).map().once(function(data, key) {
+    if (data) {
+      currentData.push({...data, key});
+    }
+  });
+  setTimeout(() => {
+    filteredData = [...currentData];
+    displayData();
+  }, 1000); // Give some time for data to load
+}
+
+function saveData() {
+  currentData.forEach(block => {
+    gun.get(`${roomName}/blocks`).get(block.key).put({
+      x: block.x,
+      y: block.y,
+      z: block.z,
+      color: block.color
+    });
+  });
+  alert("Data saved successfully!");
+}
+
+function displayData() {
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const pageData = filteredData.slice(startIndex, endIndex);
+  
+  const dataDisplay = document.getElementById('dataDisplay');
+  dataDisplay.innerHTML = pageData.map((item, index) => 
+    `<div>
+      ${JSON.stringify(item)}
+      <button onclick="editBlock('${item.key}')">Edit</button>
+      <button onclick="deleteBlock('${item.key}')">Delete</button>
+    </div>`
+  ).join('<br>');
+  
+  updatePagination();
+}
+
+function updatePagination() {
+  const pageInfo = document.getElementById('pageInfo');
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+  pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+}
+
+function previousPage() {
+  if (currentPage > 1) {
+    currentPage--;
+    displayData();
+  }
+}
+
+function nextPage() {
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+  if (currentPage < totalPages) {
+    currentPage++;
+    displayData();
+  }
+}
+
+function applyFilter() {
+  const property = document.getElementById('filterProperty').value;
+  const value = document.getElementById('filterValue').value;
+  filteredData = currentData.filter(item => item[property].toString().includes(value));
+  currentPage = 1;
+  displayData();
+}
+
+function clearFilter() {
+  filteredData = [...currentData];
+  document.getElementById('filterValue').value = '';
+  currentPage = 1;
+  displayData();
+}
+
+function editBlock(key) {
+  const block = currentData.find(b => b.key === key);
+  if (block) {
+    const newX = prompt("Enter new X coordinate:", block.x);
+    const newY = prompt("Enter new Y coordinate:", block.y);
+    const newZ = prompt("Enter new Z coordinate:", block.z);
+    const newColor = prompt("Enter new color (hex):", block.color);
+
+    if (newX !== null && newY !== null && newZ !== null && newColor !== null) {
+      gun.get(`${roomName}/blocks`).get(key).put({
+        x: parseInt(newX),
+        y: parseInt(newY),
+        z: parseInt(newZ),
+        color: newColor
+      });
+      updateBlock(parseInt(newX), parseInt(newY), parseInt(newZ), newColor, key);
+      displayData();
+    }
+  }
+}
+
+function deleteBlock(key) {
+  gun.get(`${roomName}/blocks`).get(key).put(null);
+  removeBlock(key);
+  displayData();
+}
+
+function addNewBlock() {
+  const x = parseInt(prompt("Enter X coordinate:"));
+  const y = parseInt(prompt("Enter Y coordinate:"));
+  const z = parseInt(prompt("Enter Z coordinate:"));
+  const color = prompt("Enter color (hex):");
+
+  if (!isNaN(x) && !isNaN(y) && !isNaN(z) && color) {
+    const key = `${x},${y},${z}`;
+    gun.get(`${roomName}/blocks`).get(key).put({x, y, z, color});
+    updateBlock(x, y, z, color, key);
+    displayData();
+  }
+}
+
+function massChangeColors() {
+  const newColor = document.getElementById('newColor').value;
+  currentData.forEach(block => {
+    gun.get(`${roomName}/blocks`).get(block.key).put({...block, color: newColor});
+  });
+  loadData(); // Reload data to reflect changes
+  alert(`Changed all block colors to ${newColor}`);
+}
+
+function confirmDeleteAll() {
+  if (confirm("Are you sure you want to delete all blocks? This action cannot be undone.")) {
+    deleteAllBlocks();
+  }
+}
+
+function deleteAllBlocks() {
+  gun.get(`${roomName}/blocks`).map().once((data, key) => {
+    gun.get(`${roomName}/blocks`).get(key).put(null);
+  });
+  currentData = [];
+  filteredData = [];
+  displayData();
+  updatePlayerLog("All blocks deleted");
+}
+
+function updateBlock(x, y, z, color, key = `${x},${y},${z}`) {
+  const index = currentData.findIndex(b => b.key === key);
+  if (index !== -1) {
+    currentData[index] = {x, y, z, color, key};
+  } else {
+    currentData.push({x, y, z, color, key});
+  }
+  filteredData = [...currentData];
+  displayData();
+}
+
+function removeBlock(key) {
+  currentData = currentData.filter(b => b.key !== key);
+  filteredData = filteredData.filter(b => b.key !== key);
+  displayData();
+}
+
+function updatePlayerLog(message) {
+  const playerLogs = document.getElementById('playerLogs');
+  const logEntry = document.createElement('div');
+  logEntry.textContent = `[${new Date().toLocaleString()}] ${message}`;
+  playerLogs.insertBefore(logEntry, playerLogs.firstChild);
+}
+
+function updateChatLog(message) {
+  const chatLogs = document.getElementById('chatLogs');
+  const logEntry = document.createElement('div');
+  logEntry.textContent = `[${new Date().toLocaleString()}] ${message}`;
+  chatLogs.insertBefore(logEntry, chatLogs.firstChild);
+}
+
+function updatePlayerDataDisplay() {
+""
+  const playerDataDisplay = document.getElementById('playerDataDisplay');
+  playerDataDisplay.innerHTML = Object.entries(playerData).map(([key, data]) => 
+    `<div>
+      Player ID: ${key}<br>
+      X: ${data.x}, Y: ${data.y}, Z: ${data.z}, Rotation Y: ${data.rotationY}
+      <button onclick="editPlayer('${key}')">Edit</button>
+      <button onclick="deletePlayer('${key}')">Delete</button>
+    </div>`
+  ).join('<br>');
+}
+
+function editPlayer(key) {
+  const player = playerData[key];
+  if (player) {
+    const newX = prompt("Enter new X coordinate:", player.x);
+    const newY = prompt("Enter new Y coordinate:", player.y);
+    const newZ = prompt("Enter new Z coordinate:", player.z);
+    const newRotationY = prompt("Enter new Rotation Y:", player.rotationY);
+
+    if (newX !== null && newY !== null && newZ !== null && newRotationY !== null) {
+      gun.get(`${roomName}/players`).get(key).put({
+        x: parseFloat(newX),
+        y: parseFloat(newY),
+        z: parseFloat(newZ),
+        rotationY: parseFloat(newRotationY)
+      });
+    }
+  }
+}
+
+function deletePlayer(key) {
+  if (confirm(`Are you sure you want to delete player ${key}?`)) {
+    gun.get(`${roomName}/players`).get(key).put(null);
+    delete playerData[key];
+    updatePlayerDataDisplay();
+    updatePlayerLog(`Player ${key} deleted by admin`);
+  }
+}
+
+function massChangePlayerProperty() {
+  const property = document.getElementById('playerProperty').value;
+  const newValue = parseFloat(document.getElementById('newPlayerValue').value);
+
+  if (!isNaN(newValue)) {
+    Object.keys(playerData).forEach(key => {
+      const updatedPlayer = {...playerData[key], [property]: newValue};
+      gun.get(`${roomName}/players`).get(key).put(updatedPlayer);
+    });
+    updatePlayerLog(`All players' ${property} changed to ${newValue}`);
+  } else {
+    alert("Please enter a valid number for the new value.");
+  }
+}
+
+// Initialize
+document.getElementById('roomInput').value = "Public World";
+</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
